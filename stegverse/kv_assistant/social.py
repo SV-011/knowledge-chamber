@@ -53,13 +53,15 @@ try:
 except Exception:  # pragma: no cover - environment dependent
     Image = None
 
-import os
-import sys
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__)))))
-from stegverse import projection as _projection  # noqa: E402
-from stegverse.kv_assistant import membership as _membership  # noqa: E402
+if __package__:
+    from . import membership as _membership
+else:  # legacy SDK flat entry
+    import os
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))))
+    from stegverse.kv_assistant import membership as _membership
+from stegverse import projection as _projection  # SDK dependency, not carried here
 
 INTERACTION_KINDS = ("view", "like", "comment", "share", "screenshot",
                      "copy")
