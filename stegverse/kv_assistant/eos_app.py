@@ -30,9 +30,14 @@ docket, the rundown, and the ask door.
 import json
 import os
 
-from chamber import Chamber
-from lane_engine import _norm, _tokens
-from resident import KVAssistantResident
+if __package__:
+    from .chamber import Chamber
+    from .lane_engine import _norm, _tokens
+    from .resident import KVAssistantResident
+else:  # legacy flat bundle
+    from chamber import Chamber
+    from lane_engine import _norm, _tokens
+    from resident import KVAssistantResident
 
 PARTIAL_MIN = 0.5
 

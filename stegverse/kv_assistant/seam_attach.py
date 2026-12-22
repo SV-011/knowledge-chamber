@@ -42,11 +42,10 @@ Prints the attachment receipt as JSON.
 import hashlib
 import json
 import os
-import sys
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from chamber import Chamber  # noqa: E402
+if __package__:
+    from .chamber import Chamber
+else:  # legacy direct entry
+    from chamber import Chamber
 
 
 def _sha256(data):

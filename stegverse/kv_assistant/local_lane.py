@@ -34,7 +34,10 @@ import time
 import urllib.request
 from pathlib import Path
 
-from resident import KVAssistantResident
+if __package__:
+    from .resident import KVAssistantResident
+else:  # legacy flat bundle
+    from resident import KVAssistantResident
 
 ROUTES = ("sandbox", "build_lanes", "local", "record")
 
@@ -473,7 +476,10 @@ class LocalLane:
                      outcome, depth_class):
         if chamber is None:
             return
-        import ratings
+        if __package__:
+            from . import ratings
+        else:
+            import ratings
         ratings.record_performance(
             chamber, act_id + ":perf", lane="local:keyless",
             capability=capability, elapsed_ms=int(elapsed_ms),
