@@ -16,13 +16,14 @@ substituting an assumption.
 import json
 import os
 import subprocess
-import sys
 import urllib.request
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from stegverse.kv_assistant.chamber import Chamber  # noqa: E402
-from stegverse.kv_assistant.resident import KVAssistantResident  # noqa: E402
+if __package__:
+    from .chamber import Chamber
+    from .resident import KVAssistantResident
+else:  # legacy direct entry
+    from chamber import Chamber
+    from resident import KVAssistantResident
 
 LANES = [
     "Claude", "Coordination", "CODEX", "ChatGPT", "Gemini", "ClaudeCode",
