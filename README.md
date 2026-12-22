@@ -39,3 +39,33 @@ Only boolean true or an explicit “yes” records approval. A changed request, 
 The package publisher supplies `stegverse/kv_assistant/capability_releases.json` as a reviewed list of new descriptions with only `name`, `title` and `description`. This candidate ships an empty list. Tests use temporary catalogs. No remote fetch, signed feed, production owner UI or SDK installer is included.
 
 Run `python3 -B -m unittest discover -s tests -v` for the offer and import regressions. See the [F01 handoff](docs/CHAMBER_IMPORT_REPAIR_MIRROR_HANDOFF.md).
+
+## F01 offline SDK review
+
+Use a disposable checkout or a fresh extraction of the review ZIP. The ZIP contains the two SDK dependencies. The Git branch carries the builder, input digests and tests. No remote downloads or services run during assembly.
+
+### Review a filed ZIP
+
+Check the ZIP digest against the external settlement before extraction. From the extraction root, use Python 3.10+ with America/Chicago timezone data.
+
+```sh
+sha256sum -c MANIFEST.sha256
+python3 -I -S -B tests/sdk_integration.py
+python3 -B -m unittest discover -s tests -v
+python3 -B CHAMBER__EXERCISE.py
+```
+
+Expect 36 manifest entries, five integration tests, 20 unit tests and 19 exercise cases. The exercise owns the chamber-exercise-work directory. The integration suite creates temporary residents. Its checks cover exact module locations, four installs and restart, a declined install, a projection exchange through SELF and repair after an altered member. Existing unclosed-file warnings can appear.
+
+### Rebuild from the source branch
+
+Obtain the two reviewed SDK source candidates from the coordination record. Save only `projection.py` and `capability_install.py` in a separate input directory. Use a new output filename. From the trusted checkout run
+
+```sh
+sha256sum -c MANIFEST.sha256
+python3 -I -S -B tools/assemble_chamber.py ../sdk-inputs ../chamber-review.zip
+```
+
+The builder checks 32 source entries plus the two inputs pinned in the script. It never walks a resident directory. It keeps the original projection module and changes one installer constant in the generated copy. Capability installs and remedies use `capability_standing.json` so the resident retains its own `standing.json`. The full capability inventory comes from replay of `capability_ledger.jsonl`. The separate standing file describes the last transition.
+
+The review build is for synthetic testing. It does not migrate existing roots, restore overwritten views, enable a live service or grant authority. Source-origin confirmation and independent review remain open.
