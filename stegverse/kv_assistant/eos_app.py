@@ -373,7 +373,10 @@ class EOSApp:
         in chat: their public face, the same object the KV app
         shows."""
         try:
-            from projection import derive, verify
+            if __package__:
+                from stegverse.projection import derive, verify
+            else:
+                from projection import derive, verify
         except ImportError:
             return {"kv_id": kv_id, "standing": "UNAVAILABLE",
                     "reason": "projection_module_not_on_path"}
