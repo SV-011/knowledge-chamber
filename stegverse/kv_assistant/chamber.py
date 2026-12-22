@@ -43,8 +43,14 @@ import importlib.util
 import json
 import os
 import shutil
+import sys
+import types
+import uuid
 
-from resident import KVAssistantResident
+if __package__:
+    from .resident import KVAssistantResident
+else:  # legacy flat bundle / direct entry
+    from resident import KVAssistantResident
 
 CHAMBER_BUNDLE_FILES = ("lane_engine.py", "resident.py", "chain.py",
                         "service.py", "chamber.py", "ratings.py",
@@ -112,11 +118,25 @@ def instantiate_chamber(site_dir, root, **kw):
     loaded from the site's own chamber.py, so the chamber that
     deliberates is the copy that landed, born by the act that needs
     it, holding no runtime between acts."""
-    spec = importlib.util.spec_from_file_location(
-        "chamber_landed", os.path.join(site_dir, "chamber.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.Chamber(root, **kw)
+    # Give the landed directory its own package namespace so relative
+    # imports cannot silently resolve resident/chain from the caller.
+    # Unique per act; remove only this namespace when construction ends.
+    name = "_chamber_landed_" + uuid.uuid4().hex
+    package = types.ModuleType(name)
+    package.__path__ = [os.path.abspath(site_dir)]
+    package.__package__ = name
+    sys.modules[name] = package
+    try:
+        spec = importlib.util.spec_from_file_location(
+            name + ".chamber", os.path.join(site_dir, "chamber.py"))
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+        return mod.Chamber(root, **kw)
+    finally:
+        for key in tuple(sys.modules):
+            if key == name or key.startswith(name + "."):
+                sys.modules.pop(key, None)
 
 
 class Chamber:
