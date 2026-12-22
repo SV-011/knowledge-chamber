@@ -20,13 +20,25 @@ Nothing here polls and nothing is stored as a view: existence and
 standing are folded from the records and the ledger at query time.
 """
 
+import hashlib as _hashlib
 import json
 import os
+import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__)))))
-from stegverse import capability_install as _ci  # noqa: E402
+if __package__:
+    from .resident import Chain, CHAIN_FILE, canon
+else:
+    sys.path.insert(0, os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))))
+    from resident import Chain, CHAIN_FILE, canon
+
+
+def _installer():
+    # The standalone chamber carrier does not ship the SDK installer.
+    from stegverse import capability_install
+    return capability_install
+
 
 _PKG = os.path.dirname(os.path.abspath(__file__))
 _STEG = os.path.dirname(_PKG)
@@ -135,9 +147,132 @@ RECORDS = {
 }
 
 
+# Discovery metadata only. Release packaging supplies this file, never a
+# chat message or a user-selected path. No executable members are accepted.
+_CATALOG = os.path.join(_PKG, "capability_releases.json")
+_REFRESH = "capability_library_approval"
+_LIST = "I can list the available capabilities. Would you like to see them?"
+
+
+def _digest(value):
+    return _hashlib.sha256(canon(value)).hexdigest()
+
+
+def _releases():
+    with open(_CATALOG, encoding="utf-8") as f:
+        rows = json.load(f)
+    if not isinstance(rows, list):
+        raise ValueError("Expected a list of released descriptions")
+    result = {}
+    names = {r["name"] for r in RECORDS.values()}
+    for row in rows:
+        if (not isinstance(row, dict)
+                or set(row) != {"name", "title", "description"}
+                or any(not isinstance(v, str) or not v.strip()
+                       for v in row.values())
+                or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", row["name"])
+                or row["name"] in names):
+            raise ValueError("Invalid or duplicate capability description")
+        names.add(row["name"])
+        result["stegverse:capability:%s:v1" % row["name"]] = row
+    return result
+
+
+def _snapshot(root, require_pair=None):
+    """Replay fresh bytes. Only complete dedicated owner pairs count.
+    Ordinary submit_act receipts cannot masquerade as local approval.
+    """
+    path = os.path.join(root, CHAIN_FILE)
+    if not os.path.exists(path) and require_pair is None:
+        return None, None, {}
+    with open(os.path.join(root, "resident.json"), encoding="utf-8") as f:
+        kv = json.load(f)["kv_id"]
+    chain = Chain(path)
+    proof = chain.replay()
+    if proof["verdict"] != "MATCH" or proof["torn_tail"] is not None:
+        raise ValueError("Library approval chain needs reconciliation")
+    entries = chain.entries
+    if (not entries or entries[0].get("kv_id") != kv
+            or entries[-1]["hash"] != proof["terminal_anchor"]):
+        raise ValueError("Resident identity or chain changed")
+    visible = {}
+    for a, b in zip(entries, entries[1:]):
+        if (a.get("kind") != _REFRESH or b.get("kind") != _REFRESH
+                or a.get("side") != "assistant" or b.get("side") != "member"):
+            continue
+        data = a["approval"]
+        if data["anchor"] != a["prev_hash"]:
+            # An intervening act invalidated the offer before append.
+            continue
+        if (data != b["approval"] or data["kv_id"] != kv
+                or data["answer"] != "yes"
+                or data["release_sha256"] != _digest(data["additions"])):
+            raise ValueError("Invalid library approval pair")
+        if require_pair == (a["hash"], b["hash"]):
+            require_pair = None
+        for cid, row in data["additions"].items():
+            if cid not in RECORDS:
+                visible[cid] = row
+    if require_pair is not None:
+        raise ValueError("Library approval pair missing or stale")
+    return kv, proof["terminal_anchor"], visible
+
+
+def _offer(query, kv, anchor, visible):
+    additions = {k: v for k, v in _releases().items() if k not in visible}
+    return {"kv_id": kv, "anchor": anchor, "request_sha256": _digest(query),
+            "release_sha256": _digest(additions),
+            "new_names": sorted(v["name"] for v in additions.values())}, additions
+
+
+def _discovery(root, query):
+    q = (query or "").strip().lower()
+    if not q:
+        return {"offer_list": _LIST}
+    kv, anchor, visible = _snapshot(root)
+    for cid, row in visible.items():
+        if q in (cid, row["name"]):
+            return {**row, "found": True, "capability": cid,
+                    "discovery_only": True, "updated": False,
+                    "note": "This listing does not include an installer."}
+    offer, _ = _offer(query, kv, anchor, visible)
+    return {"found": False, "query": query,
+            "known": sorted(r["name"] for r in {**RECORDS, **visible}.values()),
+            "offer_refresh": "I couldn't find that capability. May I update "
+                             "the library with any new releases? This won't "
+                             "install or enable anything.",
+            "offer": offer}
+
+
+def answer_library_offer(resident, query, offer, answer):
+    """Call only from the authenticated local owner conversation.
+    No network ingress, automatic tending or installation is involved.
+    """
+    if answer is not True and not (
+            isinstance(answer, str) and answer.strip().lower() == "yes"):
+        return {"updated": False, "approved": False}
+    kv, anchor, visible = _snapshot(resident.root)
+    expected, additions = _offer(query, kv, anchor, visible)
+    q = (query or "").strip().lower()
+    if (not kv or kv != resident.kv_id or expected != offer or not q
+            or _resolve(query)[0] is not None
+            or any(q in (cid, row["name"]) for cid, row in visible.items())):
+        raise ValueError("Request a fresh library offer")
+    approval = {**expected, "answer": "yes", "additions": additions}
+    a, b = resident._append_pair(_REFRESH, {"approval": approval})
+    # The pair itself is the transition. Never publish a separate view.
+    _, _, after = _snapshot(resident.root, (a["hash"], b["hash"]))
+    if any(after.get(k) != v for k, v in additions.items()):
+        raise ValueError("Library approval readback failed")
+    return {"approved": True, "updated": bool(additions),
+            "result": "updated" if additions else "no_new_release",
+            "pair": {"assistant": a["hash"], "member": b["hash"]},
+            "new_names": expected["new_names"]}
+
+
 def _installed(root):
     try:
-        proof = _ci.prove_reconstruction(root)
+        proof = _installer().prove_reconstruction(root)
     except Exception:
         return {}, None
     return proof.get("projection", {}), proof.get("verdict")
@@ -163,7 +298,11 @@ def list_capabilities(root, resident=None):
             "standing": entry.get("state") if entry else None,
             "ledger_anchor": entry.get("chain_anchor") if entry
             else None})
-    return {"capabilities": out,
+    for cid, row in _snapshot(root)[2].items():
+        out.append({"capability": cid, "name": row["name"], "title": row["title"],
+                    "installed": False, "standing": None, "ledger_anchor": None,
+                    "discovery_only": True})
+    return {"capabilities": out, "offer_list": _LIST,
             "ledger_verdict": verdict,
             "assistant_name": assistant_name(root),
             "tended": tended}
@@ -172,8 +311,7 @@ def list_capabilities(root, resident=None):
 def _resolve(query):
     q = (query or "").strip().lower()
     for cid, rec in RECORDS.items():
-        if q in (rec["name"], cid.lower()) or q in cid.lower() \
-                or q in rec["name"]:
+        if q in (rec["name"], cid.lower()):
             return cid, rec
     return None, None
 
@@ -183,8 +321,7 @@ def describe_capability(root, query):
     standing in this KV."""
     cid, rec = _resolve(query)
     if rec is None:
-        return {"found": False, "query": query,
-                "known": sorted(r["name"] for r in RECORDS.values())}
+        return _discovery(root, query)
     installed, _ = _installed(root)
     entry = installed.get(cid)
     return {"found": True, "capability": cid, "name": rec["name"],
@@ -221,7 +358,7 @@ def ask_install(root, query, answer, resident=None):
     for rel, src in rec["apparatus"].items():
         with open(src, "rb") as f:
             apparatus[rel] = f.read()
-    standing = _ci.install_capability(root, cid, apparatus, "NONE")
+    standing = _installer().install_capability(root, cid, apparatus, "NONE")
     chain_act = None
     if resident is not None:
         chain_act = resident.submit_act({
@@ -280,9 +417,6 @@ def name_assistant(resident, name):
 
 # ------------------------------------------------------------- tending --
 
-import hashlib as _hashlib  # noqa: E402
-
-
 def _sha_file(path):
     if not os.path.exists(path):
         return None
@@ -334,6 +468,7 @@ def _apply_transition(root, cid, rec, reason, resident):
     standing rewritten from the new pair, and beside it the act
     on the KV's own chain naming the pair and the reason. A cure
     is a new generation, never a silent edit."""
+    _ci = _installer()
     Chain = _ci._load_chain_class()
     chain = Chain(os.path.join(root, _ci.LEDGER))
     transitions = sum(
@@ -415,8 +550,7 @@ def update_capability(root, query, resident=None):
     update's."""
     cid, rec = _resolve(query)
     if rec is None:
-        return {"found": False, "query": query,
-                "known": sorted(r["name"] for r in RECORDS.values())}
+        return _discovery(root, query)
     ev = evaluate_capability(root, cid)
     if ev["state"] != "UPDATE_AVAILABLE":
         return {"found": True, "capability": cid, "name": rec["name"],

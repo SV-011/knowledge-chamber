@@ -11,3 +11,11 @@ Candidate: package-relative internal imports with explicit legacy-flat compatibi
 Author-side local evidence: the unchanged 19-case exercise passes; import identity, landed path isolation with poisoned flat aliases, and five CLI help paths pass on a disposable synthetic checkout. Re-run the tests in README on the exact PR head, then file a non-author determination. No independent review, merged runtime, live deployment or absence test is claimed.
 
 Remainder: actual SDK dependency closure (stegverse.projection and stegverse.capability_install are not in the carrier), F01 state/custody and independent coordinator-down exercise, and current per-function registration/admission. The separate #3595 capabilities amendment is not implemented by this import slice. Do not stop production services merely to obtain an absence receipt.
+
+## CODEX-R028 · library conversation
+
+[Checkout](https://github.com/StegVerse-Labs/.github/issues/3507#issuecomment-7950580474) for [the F01 amendment](https://github.com/StegVerse-Labs/.github/issues/3595#issuecomment-7935936113). This source proposal builds on [import draft #1](https://github.com/SV-011/knowledge-chamber/pull/1) at 235fa3c347b0ede1e767753bec3e962ef0f099a9. G430 parent WORKSPACE-OFFLOAD-001 remains PROPOSED. No registry claim or fence.
+
+The general inquiry offers a list. Both missing-name paths offer a local metadata refresh. A dedicated approval pair binds the resident, prior anchor, request digest and exact release contents. Readback folds complete pairs only. An unrelated receipt cannot trigger refresh. No published descriptions are invented. Discovery can run without the SDK installer. Built-in operations now require exact names or IDs, so review any callers relying on fragments.
+
+Author tests used synthetic KV roots. Re-run the README commands and examine the release packaging and owner boundary independently. A production UI must supply authenticated answers and serialize writes. SDK delivery, approved releases, custody, registration and the coordinator-down exercise remain open. No live approval or absence credit.
