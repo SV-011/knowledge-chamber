@@ -18,7 +18,10 @@ durable ID, so a lane renamed in the morning carries the identical
 grade, axes, and signal bar it had under any other label. One user's
 labels are theirs alone; another user's view is unaffected.
 """
-from resident import KVAssistantResident
+if __package__:
+    from .resident import KVAssistantResident
+else:  # legacy flat bundle
+    from resident import KVAssistantResident
 import os
 
 
