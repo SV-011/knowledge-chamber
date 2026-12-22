@@ -36,6 +36,42 @@ if "offer_refresh" in response:
 
 Only boolean true or an explicit “yes” records approval. A changed request, release set, resident or intervening act requires a fresh offer. Replay needs both receipt halves before descriptions appear. The library update grants no installation, visibility or execution rights.
 
-The package publisher supplies `stegverse/kv_assistant/capability_releases.json` as a reviewed list of new descriptions with only `name`, `title` and `description`. This candidate ships an empty list. Tests use temporary catalogs. No remote fetch, signed feed, production owner UI or SDK installer is included.
+The package publisher supplies `stegverse/kv_assistant/capability_releases.json` as a reviewed list of new descriptions with only `name`, `title` and `description`. This candidate ships an empty list. Tests use temporary catalogs. The source checkout does not include a remote fetch, signed feed, production owner UI or SDK installer.
 
 Run `python3 -B -m unittest discover -s tests -v` for the offer and import regressions. See the [F01 handoff](docs/CHAMBER_IMPORT_REPAIR_MIRROR_HANDOFF.md).
+
+## F01 offline SDK review
+
+Use a disposable checkout or a fresh extraction of the review ZIP. The ZIP contains the two SDK dependencies. The Git branch carries the builder, input digests and tests. No remote downloads or services run during assembly.
+
+### Review a filed ZIP
+
+Check the ZIP digest against the external settlement before extraction. From the extraction root, use Python 3.10+ with America/Chicago timezone data.
+
+```sh
+sha256sum -c MANIFEST.sha256
+python3 -I -S -B tests/sdk_integration.py
+python3 -B -m unittest discover -s tests -v
+python3 -B CHAMBER__EXERCISE.py
+```
+
+Expect 36 manifest entries, 12 integration tests, 20 unit tests and 19 exercise cases. The exercise owns the chamber-exercise-work directory. The integration suite creates temporary residents. Its checks cover exact module locations, four installs and restart, a declined install, a projection exchange through SELF and repair after an altered member. It also checks the EOS public card, file cleanup, refused amounts, price consistency, payment replay and interrupted pairs.
+
+### Rebuild from the source branch
+
+Obtain the two reviewed SDK source candidates from the coordination record. Save only `projection.py` and `capability_install.py` in a separate input directory. Use a new output filename. From the trusted checkout run
+
+```sh
+sha256sum -c MANIFEST.sha256
+python3 -I -S -B tools/assemble_chamber.py ../sdk-inputs ../chamber-review.zip
+```
+
+The builder checks 32 source entries plus the two inputs pinned in the script. It never walks a resident directory. It adapts the two SDK modules in the review ZIP only. The original inputs stay unchanged. Both installer reads now close their files automatically. Capability installs and remedies use `capability_standing.json` so the resident retains its own `standing.json`. The full capability inventory comes from replay of `capability_ledger.jsonl`. The separate standing file describes the last transition.
+
+The review build is for synthetic testing. It does not migrate existing roots, restore overwritten views, enable a live service or grant authority. Source-origin confirmation and independent review remain open.
+
+### R030 review boundaries
+
+In package mode, EOS now imports the same projection module as Messaging. The legacy flat entry point keeps its flat import. Opening a card performs no issuance. Missing modules can still produce UNAVAILABLE outside the assembled kit.
+
+The synthetic compensable projection checks use positive integer micro-USD values only. Strings, booleans, floats and nonpositive amounts are invalid. An underpayment produces a refusal at zero and no payment receipt. A previously recorded payment must have consecutive linked assistant and member entries for the same act, rule reference, parties and sufficient amount. The SDK still uses the existing rule-based entitlement model. These tests do not authenticate the owner, settle funds or establish production authorization.

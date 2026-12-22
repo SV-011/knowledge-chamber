@@ -107,10 +107,11 @@ class KVAssistantResident:
         with open(os.path.join(root, "resident.json"), "w") as f:
             json.dump(identity, f, indent=2, sort_keys=True)
         chain = Chain(chain_path)
-        svc_hash = hashlib.sha256(open(os.path.join(os.path.dirname(
-            os.path.abspath(__file__)), "service.py"), "rb").read()).hexdigest()
-        chain_hash = hashlib.sha256(open(os.path.join(os.path.dirname(
-            os.path.abspath(__file__)), "chain.py"), "rb").read()).hexdigest()
+        source_dir = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(source_dir, "service.py"), "rb") as service_file:
+            svc_hash = hashlib.sha256(service_file.read()).hexdigest()
+        with open(os.path.join(source_dir, "chain.py"), "rb") as chain_file:
+            chain_hash = hashlib.sha256(chain_file.read()).hexdigest()
         base = {"kind": "install_capability", "ts": _now(),
                 "capability": CAPABILITY, "component": COMPONENT,
                 "generation": GENERATION, "kv_id": kv_id,
