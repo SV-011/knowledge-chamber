@@ -70,7 +70,10 @@ Board, and an empty set is a standing invitation.
 """
 import os
 
-from resident import KVAssistantResident
+if __package__:
+    from .resident import KVAssistantResident
+else:  # legacy flat bundle
+    from resident import KVAssistantResident
 
 LIBRARIES = ("avatar", "background")
 AVATAR_SETS = ("Base Figures", "Starter Wardrobe", "First Activities")
