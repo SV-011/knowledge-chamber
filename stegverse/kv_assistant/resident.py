@@ -39,8 +39,10 @@ import hashlib, json, os, secrets, sys, threading
 from datetime import datetime, date
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from chain import Chain  # noqa: E402  (the carried production chain)
+if __package__:
+    from .chain import Chain
+else:  # legacy flat bundle / direct entry
+    from chain import Chain  # the carried production chain
 
 TZ = ZoneInfo("America/Chicago")
 CAPABILITY = "MyKV AI Assistant"
