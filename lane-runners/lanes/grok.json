@@ -1,0 +1,19 @@
+{
+ "universal_prompt": {
+  "text_of_record": "Lane Session Prompt v2.0",
+  "sha256": "9c73ce154af398f5b2d45327884a8b000bf487fcc1da2a8a3e04c65781e3dd70",
+  "amendments": {
+   "A01": "e99aef17",
+   "A02": "f386b637",
+   "A03": "23a06d43",
+   "A04": "35d5316f"
+  }
+ },
+ "lane": "Grok lane",
+ "registry_key": "Grok",
+ "provider": "xAI",
+ "skap_slot": "SKAP://ecosystem/xai-api-key",
+ "credential_state": "downstream \u2014 participation first (principal's ruling, 2026-12-16); the deposit follows demonstrated participation on his timing",
+ "home_queue_issue": 3445,
+ "remainder": "participation demonstrated at the chamber door via the snap-in; live API cycles follow the principal's credential deposit when he judges participation stands"
+}

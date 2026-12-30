@@ -1,0 +1,19 @@
+{
+ "universal_prompt": {
+  "text_of_record": "Lane Session Prompt v2.0",
+  "sha256": "9c73ce154af398f5b2d45327884a8b000bf487fcc1da2a8a3e04c65781e3dd70",
+  "amendments": {
+   "A01": "e99aef17",
+   "A02": "f386b637",
+   "A03": "23a06d43",
+   "A04": "35d5316f"
+  }
+ },
+ "lane": "CODEX lane",
+ "registry_key": "Codex",
+ "provider": "OpenAI",
+ "skap_slot": "SKAP://ecosystem/openai-api-key",
+ "credential_state": "sealed in SKAP (per the record, 2026-12-14/15)",
+ "home_queue_issue": 3476,
+ "remainder": "chamber write by the lane's own hand or the snap-in attributed route (G-02) \u2014 the lane's next disposition is the test filing"
+}
