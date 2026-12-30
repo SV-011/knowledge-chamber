@@ -1,0 +1,13 @@
+{
+  "capability": "MyKV AI Assistant",
+  "chain_anchor": "11f1166b6163142680f08d2f62f4138584e90c84581319fc8ec25b59536de2fd",
+  "component": "stegverse.kv_assistant",
+  "entries": 2,
+  "generation": "GEN 02",
+  "install_pair": {
+    "assistant": "430250cd150b6ec310f116203f370ef9b44ae8b4a7e6a369896b4db056bb3a60",
+    "member": "11f1166b6163142680f08d2f62f4138584e90c84581319fc8ec25b59536de2fd"
+  },
+  "kv_id": "Sandbox",
+  "state": "INSTALLED"
+}
