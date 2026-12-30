@@ -1,0 +1,9 @@
+[Unit]
+Description=Sandbox Door -- key-gated lane filing to the Knowledge Chamber (port 8829). DEMAND-INSTANTIATED: started by sandbox-door.socket when an act arrives; dismisses itself after an idle interval. State (the chamber chain + lane-address registry) lives in this repository's chamber-state/ export, materialized at @REPO_DIR@/chamber-state/root; dismissal loses nothing.
+Requires=sandbox-door.socket
+After=sandbox-door.socket
+
+[Service]
+ExecStart=/usr/bin/python3 @REPO_DIR@/chamber-door/sandbox_door.py
+WorkingDirectory=@REPO_DIR@/chamber-door
+Environment=SANDBOX_DOOR_REPO_DIR=@REPO_DIR@
